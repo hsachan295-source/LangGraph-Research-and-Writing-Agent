@@ -8,46 +8,45 @@ A multi-agent pipeline built with **LangGraph**, **MistralAI**, and **Tavily Sea
 
 ```mermaid
 flowchart TD
-    A([🚀 START]) --> B
+    A([START]) --> B
 
-    subgraph INPUT["📥 User Input"]
-        B[/"HumanMessage\n'Write an article about...'/"]
+    subgraph INPUT["User Input"]
+        B[/User sends a topic to write about/]
     end
 
     B --> C
 
-    subgraph GRAPH["🔄 LangGraph StateGraph - Agent Pipeline"]
+    subgraph PIPELINE["LangGraph StateGraph - Agent Pipeline"]
         direction TB
 
-        C["✍️ write_article_node\n─────────────────\n• Receives messages from State\n• Calls MistralAI LLM\n• Generates article content"]
-
+        C["write_article_node<br/>Receives messages from State<br/>Calls MistralAI LLM<br/>Generates article content"]
         C --> D
 
-        D["🔍 review_article_node\n─────────────────\n• Reads full message history\n• Reviews article quality\n• Decides if changes needed\n• May invoke tool_calls"]
+        D["review_article_node<br/>Reads full message history<br/>Reviews article quality<br/>May invoke tool calls for more info"]
+        D --> E
 
-        D --> E{{"⚡ decide_internet_search\n─────────────────\nConditional Router:\nlast_message.tool_calls?"}}
+        E{"decide_internet_search<br/>Conditional Router<br/>Are tool calls present?"}
 
-        E -- "✅ YES → tool_calls found" --> F
-        E -- "❌ NO → article approved" --> G
+        E -->|YES - needs more info| F
+        E -->|NO - article approved| G([END])
 
-        F["🌐 internet_search_node\n─────────────────\n• Extracts query from tool_calls\n• Calls Tavily Search API\n• Returns fresh web results"]
-
+        F["internet_search_node<br/>Extracts query from tool calls<br/>Calls Tavily Search API<br/>Returns fresh web results"]
         F --> C
     end
 
-    G([🏁 END])
-
-    subgraph COMPONENTS["🧩 External Components"]
+    subgraph COMPONENTS["External Components"]
         direction LR
-        H["🤖 MistralAI LLM\nmistral-small-latest"]
-        I["🔎 Tavily Search API\nReal-time web search"]
-        J["📦 Shared State\nAnnotated[list[AnyMessage]]\noperator.add accumulation"]
+        H["MistralAI LLM<br/>mistral-small-latest"]
+        I["Tavily Search API<br/>Real-time internet search"]
+        J["Shared State<br/>Annotated list of AnyMessage<br/>operator.add accumulation"]
     end
 
-    C -.uses.-> H
-    D -.uses.-> H
-    F -.uses.-> I
-    C & D & F -.reads/writes.-> J
+    C -.->|uses| H
+    D -.->|uses| H
+    F -.->|uses| I
+    C -.->|reads and writes| J
+    D -.->|reads and writes| J
+    F -.->|reads and writes| J
 
     style A fill:#4CAF50,color:#fff,stroke:#388E3C
     style G fill:#F44336,color:#fff,stroke:#C62828
@@ -55,9 +54,6 @@ flowchart TD
     style C fill:#2196F3,color:#fff,stroke:#1565C0
     style D fill:#9C27B0,color:#fff,stroke:#6A1B9A
     style F fill:#00BCD4,color:#fff,stroke:#00838F
-    style GRAPH fill:#1a1a2e,stroke:#4CAF50,color:#fff
-    style INPUT fill:#0d1b2a,stroke:#2196F3,color:#fff
-    style COMPONENTS fill:#0d1b2a,stroke:#9C27B0,color:#fff
     style H fill:#FF6F00,color:#fff,stroke:#E65100
     style I fill:#0097A7,color:#fff,stroke:#006064
     style J fill:#546E7A,color:#fff,stroke:#263238
